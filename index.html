@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infraestructura y Cableado Redes LAN | FP Grado Superior</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #08121c;
+      --panel-bg: rgba(15, 29, 45, 0.93);
+      --cyan-electric: #00d4ff;
+      --cyan-dim: rgba(0, 212, 255, 0.22);
+      --copper: #e0995e;
+      --copper-dim: rgba(224, 153, 94, 0.25);
+      --led-green: #4caf50;
+      --text-ice: #e3ecf2;
+      --text-muted: #8ea3b3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--text-ice);
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      line-height: 1.55;
+    }
+
+    /* Fondo WebGL 3D */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Rejilla PCB sobre el fondo */
+    .pcb-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(0, 212, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 212, 255, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 21px 21px, rgba(0, 212, 255, 0.16) 1.5px, transparent 1.6px);
+      background-size: 42px 42px;
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 25%, rgba(0, 0, 0, 0.2) 85%);
+      mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 25%, rgba(0, 0, 0, 0.2) 85%);
+    }
+
+    /* Contenedor principal de centrado */
+    .viewport-wrapper {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.2rem 1.25rem;
+    }
+
+    /* Panel central translúcido estilo placa PCB */
+    .container {
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(0, 212, 255, 0.35);
+      border-radius: 10px;
+      padding: 2.5rem 2.6rem 2.75rem;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        inset 0 0 28px rgba(0, 212, 255, 0.07);
+    }
+
+    /* Pads de soldadura de cobre en las 4 esquinas */
+    .pcb-pad {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #08121c 32%, var(--copper) 36%, #b67238 80%, transparent 85%);
+      box-shadow: 0 0 8px rgba(224, 153, 94, 0.55);
+      z-index: 3;
+    }
+
+    .pcb-pad.top-left { top: 12px; left: 12px; }
+    .pcb-pad.top-right { top: 12px; right: 12px; }
+    .pcb-pad.bottom-left { bottom: 12px; left: 12px; }
+    .pcb-pad.bottom-right { bottom: 12px; right: 12px; }
+
+    /* Trazas decorativas PCB en el borde superior */
+    .container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 42px;
+      right: 42px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan-electric), var(--copper), var(--cyan-electric), transparent);
+      opacity: 0.75;
+    }
+
+    /* Encabezado */
+    header {
+      text-align: center;
+      margin-bottom: 1.9rem;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.84rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--copper);
+      background: rgba(224, 153, 94, 0.09);
+      border: 1px solid rgba(224, 153, 94, 0.35);
+      padding: 0.38rem 0.95rem;
+      border-radius: 4px;
+      margin-bottom: 1.1rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--led-green);
+      box-shadow: 0 0 8px var(--led-green), 0 0 14px var(--led-green);
+      animation: pulseLed 1.5s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseLed {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(0.82);
+      }
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+      color: var(--cyan-electric);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 22px rgba(0, 212, 255, 0.35);
+      margin-bottom: 0.45rem;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: clamp(1.05rem, 2vw, 1.28rem);
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    /* Mapa de progreso de la misión */
+    .mission-track {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin: 1.85rem 0 2rem;
+      padding: 1.25rem 1rem;
+      background: rgba(8, 18, 28, 0.68);
+      border: 1px solid rgba(0, 212, 255, 0.22);
+      border-radius: 8px;
+    }
+
+    .track-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.45rem;
+      min-width: 145px;
+    }
+
+    .world-node {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 212, 255, 0.12);
+      border: 2px solid var(--cyan-electric);
+      color: var(--cyan-electric);
+      box-shadow: 0 0 16px rgba(0, 212, 255, 0.28);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .world-node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 22px rgba(0, 212, 255, 0.5);
+    }
+
+    .track-lock {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(224, 153, 94, 0.12);
+      border: 1.5px dashed var(--copper);
+      color: var(--copper);
+      box-shadow: 0 0 12px rgba(224, 153, 94, 0.2);
+    }
+
+    .reward-node {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, rgba(224, 153, 94, 0.2), rgba(0, 212, 255, 0.12));
+      border: 2px solid var(--copper);
+      color: var(--copper);
+      box-shadow: 0 0 18px rgba(224, 153, 94, 0.35);
+    }
+
+    .track-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-ice);
+      line-height: 1.3;
+    }
+
+    .track-sublabel {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .track-connector {
+      display: flex;
+      align-items: center;
+      color: var(--cyan-electric);
+      opacity: 0.75;
+      padding-bottom: 1.4rem;
+    }
+
+    /* Sección de texto narrativo */
+    .content-section {
+      font-size: 1.12rem;
+      color: var(--text-ice);
+      margin-bottom: 1.65rem;
+    }
+
+    .content-section p {
+      margin-bottom: 0.95rem;
+    }
+
+    .content-section p:last-child {
+      margin-bottom: 0;
+    }
+
+    .tech-tag {
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--cyan-electric);
+      background: rgba(0, 212, 255, 0.1);
+      padding: 0.08rem 0.42rem;
+      border-radius: 3px;
+      font-size: 0.95em;
+    }
+
+    /* Cuadro destacado de aviso */
+    .highlight-box {
+      background: linear-gradient(90deg, rgba(224, 153, 94, 0.12) 0%, rgba(15, 29, 45, 0.85) 100%);
+      border-left: 4px solid var(--copper);
+      border-top: 1px solid rgba(224, 153, 94, 0.3);
+      border-right: 1px solid rgba(224, 153, 94, 0.2);
+      border-bottom: 1px solid rgba(224, 153, 94, 0.3);
+      border-radius: 0 8px 8px 0;
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.9rem;
+      font-size: 1.07rem;
+    }
+
+    .highlight-box p {
+      margin-bottom: 0.75rem;
+    }
+
+    .highlight-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .highlight-title {
+      color: var(--copper);
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .highlight-question {
+      color: var(--text-ice);
+      font-weight: 700;
+    }
+
+    /* Fila de 4 iconos temáticos */
+    .component-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2.15rem;
+    }
+
+    .component-card {
+      background: rgba(8, 18, 28, 0.72);
+      border: 1px solid rgba(0, 212, 255, 0.22);
+      border-radius: 8px;
+      padding: 1rem 0.65rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.55rem;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .component-card:hover {
+      border-color: var(--cyan-electric);
+      transform: translateY(-2px);
+    }
+
+    .component-card svg {
+      color: var(--cyan-electric);
+      filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.35));
+    }
+
+    .component-keyword {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--text-ice);
+      letter-spacing: 0.04em;
+    }
+
+    /* Contenedor del botón principal */
+    .action-area {
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-entrar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 1.18rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: #08121c;
+      background: var(--cyan-electric);
+      padding: 1rem 2.7rem;
+      border-radius: 6px;
+      border: 2px solid var(--cyan-electric);
+      box-shadow:
+        0 0 22px rgba(0, 212, 255, 0.5),
+        inset 0 0 10px rgba(255, 255, 255, 0.45);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .btn-entrar:hover,
+    .btn-entrar:focus-visible {
+      background: #3be0ff;
+      border-color: #ffffff;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow:
+        0 0 32px rgba(0, 212, 255, 0.85),
+        0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-entrar svg {
+      transition: transform 0.25s ease;
+    }
+
+    .btn-entrar:hover svg {
+      transform: translateX(4px);
+    }
+
+    /* Adaptación responsiva */
+    @media (max-width: 720px) {
+      .container {
+        padding: 1.85rem 1.35rem 2.1rem;
+      }
+
+      .component-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .track-connector {
+        transform: rotate(90deg);
+        padding: 0;
+        margin: -0.2rem 0;
+      }
+
+      .mission-track {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Lienzo 3D WebGL de fondo -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Superposición de rejilla PCB -->
+  <div class="pcb-grid" aria-hidden="true"></div>
+
+  <main class="viewport-wrapper">
+    <section class="container" aria-labelledby="main-title">
+      <!-- Pads de soldadura de cobre en esquinas -->
+      <span class="pcb-pad top-left" aria-hidden="true"></span>
+      <span class="pcb-pad top-right" aria-hidden="true"></span>
+      <span class="pcb-pad bottom-left" aria-hidden="true"></span>
+      <span class="pcb-pad bottom-right" aria-hidden="true"></span>
+
+      <header>
+        <div class="eyebrow">
+          <span class="dot" aria-hidden="true"></span>
+          <span>SIMULACIÓN INTERACTIVA · 1 MUNDO VIRTUAL + RECOMPENSA</span>
+        </div>
+        <h1 id="main-title">Infraestructura y Cableado Redes LAN</h1>
+        <h2>Sistemas Informáticos y Redes Locales | Primer Curso (FP Grado Superior)</h2>
+      </header>
+
+      <!-- Mapa de progreso de la misión -->
+      <nav class="mission-track" aria-label="Recorrido de la misión educativa">
+        <!-- Mundo 1 -->
+        <div class="track-step">
+          <div class="world-node" title="Mundo 1 · Infraestructura física LAN">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="7" rx="1.5"></rect>
+              <rect x="2" y="14" width="20" height="7" rx="1.5"></rect>
+              <circle cx="6" cy="6.5" r="1"></circle>
+              <circle cx="10" cy="6.5" r="1"></circle>
+              <line x1="15" y1="6.5" x2="19" y2="6.5"></line>
+              <circle cx="6" cy="17.5" r="1"></circle>
+              <circle cx="10" cy="17.5" r="1"></circle>
+              <line x1="15" y1="17.5" x2="19" y2="17.5"></line>
+            </svg>
+          </div>
+          <span class="track-label">Mundo 1 · Infraestructura física LAN</span>
+          <span class="track-sublabel">(1 de 1)</span>
+        </div>
+
+        <!-- Conector 1 -->
+        <div class="track-connector" aria-hidden="true">
+          <svg width="26" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="12" x2="18" y2="12"></line>
+            <polyline points="13 7 18 12 13 17"></polyline>
+          </svg>
+        </div>
+
+        <!-- Cuestionario Puente 1 -->
+        <div class="track-step">
+          <div class="track-lock" title="Cuestionario Puente 1">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+              <circle cx="12" cy="16" r="1.2"></circle>
+            </svg>
+          </div>
+          <span class="track-label">Cuestionario Puente 1</span>
+          <span class="track-sublabel">Control de acceso</span>
+        </div>
+
+        <!-- Conector 2 -->
+        <div class="track-connector" aria-hidden="true">
+          <svg width="26" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="12" x2="18" y2="12"></line>
+            <polyline points="13 7 18 12 13 17"></polyline>
+          </svg>
+        </div>
+
+        <!-- Página de Recompensa -->
+        <div class="track-step">
+          <div class="reward-node" title="Página de Recompensa">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            </svg>
+          </div>
+          <span class="track-label">Página de Recompensa</span>
+          <span class="track-sublabel">Certificación final</span>
+        </div>
+      </nav>
+
+      <!-- Narrativa de bienvenida -->
+      <div class="content-section">
+        <p>
+          Bienvenido al laboratorio virtual de <strong>Infraestructura y Cableado Redes LAN</strong>. Como futuro técnico superior en <em>Sistemas Informáticos y Redes Locales</em>, tu primera gran misión consiste en dominar la capa física que sostiene cualquier red profesional: identificar los elementos reales de una instalación, seleccionar el medio de transmisión y conectores adecuados, organizar un armario rack de comunicaciones y verificar cada enlace mediante instrumentación de medida (<span class="tech-tag">RA4</span>).
+        </p>
+        <p>
+          A lo largo del <strong>Mundo 1 · Infraestructura física LAN</strong> explorarás de forma práctica los estándares internacionales de cableado estructurado <span class="tech-tag">TIA/EIA-568A/B</span>, el código de colores de los pares trenzados y el diagnóstico de fallos con el comprobador de continuidad (<span class="tech-tag">CA4.1</span>, <span class="tech-tag">CA4.3</span>, <span class="tech-tag">CA4.6</span>, <span class="tech-tag">CA4.7</span> y <span class="tech-tag">CA4.9</span>).
+        </p>
+      </div>
+
+      <!-- Cuadro destacado de aviso -->
+      <aside class="highlight-box" aria-label="Reglas de avance">
+        <p class="highlight-title">Importante: El progreso no es automático.</p>
+        <p>
+          El recorrido está asegurado mediante <strong>cuestionarios puente</strong>. Tras completar la exploración del entorno virtual, es obligatorio responder correctamente todas las preguntas de cada cuestionario puente para validar tus conocimientos técnicos, avanzar y desbloquear el acceso a la <strong>Página de Recompensa</strong> final.
+        </p>
+        <p class="highlight-question">
+          La observación y el ingenio serán tus mejores herramientas. ¿Estás preparado para comenzar la misión?
+        </p>
+      </aside>
+
+      <!-- Fila de 4 iconos temáticos -->
+      <div class="component-row" aria-label="Componentes clave del tema">
+        <div class="component-card">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="2" width="12" height="10" rx="1.5"></rect>
+            <line x1="9" y1="2" x2="9" y2="6"></line>
+            <line x1="11" y1="2" x2="11" y2="6"></line>
+            <line x1="13" y1="2" x2="13" y2="6"></line>
+            <line x1="15" y1="2" x2="15" y2="6"></line>
+            <path d="M9 12v4h6v-4"></path>
+            <line x1="12" y1="16" x2="12" y2="22"></line>
+          </svg>
+          <span class="component-keyword">RJ45 / UTP</span>
+        </div>
+
+        <div class="component-card">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+            <line x1="7" y1="6" x2="17" y2="6"></line>
+            <line x1="7" y1="10" x2="17" y2="10"></line>
+            <line x1="7" y1="14" x2="17" y2="14"></line>
+            <circle cx="8.5" cy="18" r="1"></circle>
+            <circle cx="12" cy="18" r="1"></circle>
+            <circle cx="15.5" cy="18" r="1"></circle>
+          </svg>
+          <span class="component-keyword">ARMARIO RACK</span>
+        </div>
+
+        <div class="component-card">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 17h16"></path>
+            <circle cx="8" cy="7" r="1.5" fill="currentColor"></circle>
+            <circle cx="15" cy="12" r="1.5" fill="currentColor"></circle>
+            <circle cx="11" cy="17" r="1.5" fill="currentColor"></circle>
+          </svg>
+          <span class="component-keyword">TIA/EIA-568</span>
+        </div>
+
+        <div class="component-card">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="3" width="14" height="18" rx="2"></rect>
+            <rect x="8" y="6" width="8" height="4" rx="0.5"></rect>
+            <circle cx="9" cy="14" r="1"></circle>
+            <circle cx="12" cy="14" r="1"></circle>
+            <circle cx="15" cy="14" r="1"></circle>
+            <circle cx="9" cy="17.5" r="1"></circle>
+            <circle cx="12" cy="17.5" r="1"></circle>
+            <circle cx="15" cy="17.5" r="1"></circle>
+          </svg>
+          <span class="component-keyword">TESTER LAN</span>
+        </div>
+      </div>
+
+      <!-- Botón principal de acción -->
+      <div class="action-area">
+        <a href="01_infraestructura_fisica_lan.html" target="_blank" class="btn-entrar">
+          <span>ENTRAR</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Three.js r160 vía CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+  <script>
+    (function () {
+      try {
+        if (typeof THREE === 'undefined') {
+          throw new Error('Three.js no se pudo cargar.');
+        }
+
+        const canvas = document.getElementById('bg-canvas');
+        const renderer = new THREE.WebGLRenderer({
+          canvas: canvas,
+          antialias: true,
+          alpha: true
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x08121c, 0.045);
+
+        const camera = new THREE.PerspectiveCamera(
+          48,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          100
+        );
+        camera.position.set(0, 0.2, 6.2);
+
+        // Generación procedural de textura 512x512 en Canvas 2D para Mundo 1 · Infraestructura física LAN
+        function createWorld1Texture() {
+          const texCanvas = document.createElement('canvas');
+          texCanvas.width = 512;
+          texCanvas.height = 512;
+          const ctx = texCanvas.getContext('2d');
+
+          // Fondo base placa electrónica oscura
+          ctx.fillStyle = '#091624';
+          ctx.fillRect(0, 0, 512, 512);
+
+          // Rejilla PCB fina
+          ctx.strokeStyle = 'rgba(0, 212, 255, 0.14)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i <= 512; i += 32) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i, 512);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(0, i);
+            ctx.lineTo(512, i);
+            ctx.stroke();
+          }
+
+          // Pistas de circuito impreso en cian luminoso
+          ctx.strokeStyle = '#00d4ff';
+          ctx.lineWidth = 2.2;
+          const traces = [
+            [[24, 64], [120, 64], [152, 96], [260, 96]],
+            [[488, 120], [380, 120], [348, 152], [250, 152]],
+            [[32, 390], [140, 390], [175, 425], [310, 425]],
+            [[480, 350], [370, 350], [335, 315], [220, 315]]
+          ];
+          traces.forEach((path) => {
+            ctx.beginPath();
+            path.forEach((pt, idx) => {
+              if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+              else ctx.lineTo(pt[0], pt[1]);
+            });
+            ctx.stroke();
+
+            // Nodos de soldadura al inicio y final
+            [path[0], path[path.length - 1]].forEach((pt) => {
+              ctx.fillStyle = '#08121c';
+              ctx.beginPath();
+              ctx.arc(pt[0], pt[1], 5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#e0995e';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.strokeStyle = '#00d4ff';
+              ctx.lineWidth = 2.2;
+            });
+          });
+
+          // Esquema de pines y código de colores TIA/EIA-568A/B (8 conductores)
+          const wireColors = [
+            { name: '1: B-N', fill: '#ff8c24', stripe: true },
+            { name: '2: NAR', fill: '#ff8c24', stripe: false },
+            { name: '3: B-V', fill: '#39d353', stripe: true },
+            { name: '4: AZU', fill: '#2188ff', stripe: false },
+            { name: '5: B-A', fill: '#2188ff', stripe: true },
+            { name: '6: VER', fill: '#39d353', stripe: false },
+            { name: '7: B-M', fill: '#a66b38', stripe: true },
+            { name: '8: MAR', fill: '#a66b38', stripe: false }
+          ];
+
+          const startX = 68;
+          const barWidth = 34;
+          const gap = 14;
+          const topY = 178;
+          const barH = 112;
+
+          wireColors.forEach((wire, idx) => {
+            const x = startX + idx * (barWidth + gap);
+
+            // Cuerpo del hilo
+            ctx.fillStyle = wire.fill;
+            ctx.fillRect(x, topY, barWidth, barH);
+
+            // Franja blanca si es cable bicolor
+            if (wire.stripe) {
+              ctx.fillStyle = '#e3ecf2';
+              ctx.fillRect(x + barWidth * 0.32, topY, barWidth * 0.36, barH);
+            }
+
+            // Borde del conductor
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x, topY, barWidth, barH);
+
+            // Contacto dorado superior RJ45
+            ctx.fillStyle = '#e0995e';
+            ctx.fillRect(x + 6, topY - 14, barWidth - 12, 14);
+          });
+
+          // Etiquetas técnicas en cobre brillante y cian
+          ctx.font = 'bold 20px "Share Tech Mono", monospace';
+          ctx.fillStyle = '#e0995e';
+          ctx.textAlign = 'center';
+          ctx.fillText('TIA/EIA-568A / 568B · RJ45', 256, 145);
+
+          ctx.font = 'bold 17px "Share Tech Mono", monospace';
+          ctx.fillStyle = '#00d4ff';
+          ctx.fillText('TEST CONTINUIDAD: PIN 1-8 [OK]', 256, 332);
+
+          // Ecuación de atenuación y frecuencia Cat6 en cobre
+          ctx.font = '16px "Share Tech Mono", monospace';
+          ctx.fillStyle = '#e0995e';
+          ctx.fillText('Z0 = 100 Ω | L_max = 100 m | f <= 250 MHz', 256, 365);
+
+          // Símbolo de comprobador LED (1..8 verdes)
+          for (let led = 0; led < 8; led++) {
+            const lx = 116 + led * 40;
+            const ly = 458;
+            ctx.fillStyle = '#4caf50';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#e3ecf2';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          const texture = new THREE.CanvasTexture(texCanvas);
+          texture.wrapS = THREE.RepeatWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.anisotropy = 4;
+          return texture;
+        }
+
+        // Esfera 1 (posición x: 0) -> Mundo 1 · Infraestructura física LAN
+        const world1Geometry = new THREE.SphereGeometry(1.85, 64, 64);
+        const world1Material = new THREE.MeshStandardMaterial({
+          map: createWorld1Texture(),
+          roughness: 0.35,
+          metalness: 0.25,
+          emissive: new THREE.Color(0x041a2b),
+          emissiveIntensity: 0.55
+        });
+
+        const world1Sphere = new THREE.Mesh(world1Geometry, world1Material);
+        world1Sphere.position.set(0, 0, 0);
+        scene.add(world1Sphere);
+
+        // Anillo orbital sutil de referencia técnica alrededor de la esfera
+        const ringGeometry = new THREE.RingGeometry(2.25, 2.29, 96);
+        const ringMaterial = new THREE.MeshBasicMaterial({
+          color: 0x00d4ff,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.28
+        });
+        const orbitalRing = new THREE.Mesh(ringGeometry, ringMaterial);
+        orbitalRing.rotation.x = Math.PI * 0.38;
+        orbitalRing.rotation.y = Math.PI * 0.12;
+        world1Sphere.add(orbitalRing);
+
+        // Iluminación: luz ambiental suave + puntual cian (0x00d4ff) + puntual cobre (0xe0995e)
+        const ambientLight = new THREE.AmbientLight(0x1b354d, 1.35);
+        scene.add(ambientLight);
+
+        const cyanLight = new THREE.PointLight(0x00d4ff, 3.2, 25);
+        cyanLight.position.set(-3.6, 2.8, 4.2);
+        scene.add(cyanLight);
+
+        const copperLight = new THREE.PointLight(0xe0995e, 2.8, 25);
+        copperLight.position.set(3.8, -2.2, 3.8);
+        scene.add(copperLight);
+
+        // Redimensionamiento responsivo
+        window.addEventListener('resize', function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Bucle de animación: rotación suave + flotación sinusoidal
+        const clock = new THREE.Clock();
+
+        function animate() {
+          requestAnimationFrame(animate);
+          const elapsed = clock.getElapsedTime();
+
+          world1Sphere.rotation.y += 0.0038;
+          world1Sphere.rotation.x = Math.sin(elapsed * 0.45) * 0.14;
+          world1Sphere.position.y = Math.sin(elapsed * 1.15) * 0.18;
+
+          renderer.render(scene, camera);
+        }
+
+        animate();
+      } catch (err) {
+        // Respaldo silencioso si WebGL no está soportado en el navegador
+        console.warn('Entorno 3D WebGL no disponible, ejecutando modo PCB 2D:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
