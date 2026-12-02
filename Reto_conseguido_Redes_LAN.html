@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="gl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reto Conseguido - Redes LAN</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(30, 41, 59, 0.9);
+            border: 2px solid #3b82f6;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 800px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        h1 {
+            color: #38bdf8;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        h2 {
+            color: #94a3b8;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+        .competencias {
+            text-align: left;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-left: 4px solid #10b981;
+        }
+        .competencias h3 {
+            color: #34d399;
+            margin-top: 0;
+        }
+        .competencias ul {
+            margin: 0;
+            padding-left: 20px;
+            color: #cbd5e1;
+        }
+        .competencias li {
+            margin-bottom: 8px;
+        }
+        .btn-finalizar {
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-finalizar:hover {
+            background-color: dc2626;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>¡Reto Conseguido!</h1>
+        <h2>Sistemas Informáticos e Redes Locales - Módulo Profesional</h2>
+        
+        <div class="competencias">
+            <h3>Competencias e Saberes Básicos Superados:</h3>
+            <ul>
+                <li><strong>Cableado Estructurado:</strong> Aplicación práctica de normativas T568A/T568B, conectores RJ45 y certificación con téster.</li>
+                <li><strong>Capa Física:</strong> Control de distancias máximas y parámetros de transmisión de señal en pares trenzados.</li>
+                <li><strong>Capa de Enlace:</strong> Análisis estructurado de tramas Ethernet y campos de verificación de errores (FCS).</li>
+                <li><strong>Conmutación de Red:</strong> Funcionamiento de direcciones MAC (48 bits) y gestión de tablas CAM en switches de red.</li>
+            </ul>
+        </div>
+
+        <button class="btn-finalizar" onclick="window.close();">Finalizar Experiencia</button>
+    </div>
+</body>
+</html>
